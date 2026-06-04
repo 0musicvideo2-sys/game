@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>班級寵物養成系統</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: "Microsoft JhengHei", sans-serif;
+        }
+
+        body {
+            background: #b8e994;
+            background-image: radial-gradient(#96d870 55%, #b8e994);
+            margin: 0;
+            padding: 20px;
+            min-height:100vh;
+        }
+
+        .page {
+            max-width: 1080px;
+            margin: auto;
+            display: none;
+        }
+
+        .active {
+            display: block;
+        }
+
+        .title {
+            text-align: center;
+            font-size: 28px;
+            margin: 20px 0;
+            color: #1a4708;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            background: #4285f4;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            margin: 6px;
+            cursor: pointer;
+        }
+
+        .btn-red { background: #e53935; }
+        .btn-green { background: #43a047; }
+        .btn-orange { background: #f57c00; }
+        .btn-purple { background: #8e24aa; }
+
+        .center {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 14px;
+        }
+
+        .pet-option {
+            background: white;
+            border-radius: 12px;
+            padding: 10px;
+            text-align: center;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.15);
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .pet-option:hover {
+            transform: scale(1.05);
+            border: 2px solid #4285f4;
+        }
+
+        .pet-icon {
+            font-size: 42px;
+            margin: 10px 0;
+        }
+
+        .card {
+            background: #fffef8;
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            position: relative;
+        }
+
+        .card-pet {
+            font-size: 52px;
+            margin: 10px 0;
+        }
+
+        .name {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .bar {
+            width: 100%;
+            height: 10px;
+            background: #eee;
+            border-radius: 5px;
+            margin: 8px 0;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: #4285f4;
+            transition: width 0.5s;
+        }
+
+        .food-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            margin: 10px 0;
+        }
+
+        .food-btn {
+            padding: 6px;
+            font-size: 12px;
+            background: #7986cb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .effect {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 26px;
+            font-weight: bold;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .up-effect { color: #43a047; animation: effectUp 1s forwards; }
+        .down-effect { color: #e53935; animation: effectDown 1s forwards; }
+        .levelup-effect { color: #ff9800; animation: effectLevel 1.2s forwards; font-size: 32px; }
+
+        @keyframes effectUp {
+            0% { opacity:1; transform: translate(-50%, -50%) translateY(0); }
+            100% { opacity:0; transform: translate(-50%, -50%) translateY(-30px); }
+        }
+
+        @keyframes effectDown {
+            0% { opacity:1; transform: translate(-50%, -50%) translateY(0); }
+            100% { opacity:0; transform: translate(-50%, -50%) translateY(30px); }
+        }
+
+        @keyframes effectLevel {
+            0% { opacity:1; transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.4); }
+            100% { opacity:0; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        /*排行榜樣式*/
+        .rank-wrap{
+            background:#fffef8;
+            border-radius:12px;
+            padding:20px;
+        }
+        .rank-item{
+            display:flex;
+            justify-content:space-between;
+            padding:8px 12px;
+            border-bottom:1px solid #ddd;
+            font-size:17px;
+        }
+        .rank-top1{background:#ffef96;}
+        .rank-top2{background:#e8e8e8;}
+        .rank-top3{background:#e9ccb2;}
+    </style>
+</head>
+<body>
+
+<!-- 主畫面 -->
+<div id="main" class="page active">
+    <div class="title">🐾 班級寵物養成系統 🐾</div>
+    <div class="center">
+        <button class="btn" onclick="go('pets')">查看所有寵物</button>
+        <button class="btn btn-green" onclick="go('add')">新增學生</button>
+        <button class="btn btn-orange" onclick="go('rank')">全班積分排行榜</button>
+    </div>
+</div>
+
+<!-- 寵物列表 -->
+<div id="pets" class="page">
+    <div class="title">寵物一覽</div>
+    <div class="center"><button class="btn" onclick="go('main')">返回主畫面</button></div>
+    <div id="petList" class="grid"></div>
+</div>
+
+<!-- 新增學生 -->
+<div id="add" class="page">
+    <div class="title">新增學生</div>
+    <div class="center">
+        <input id="studentName" placeholder="輸入學生姓名(即寵物名稱)" style="padding:10px; font-size:16px; width:260px;">
+        <button class="btn btn-green" onclick="toSelectPet()">下一步：選擇寵物外型</button>
+    </div>
+    <div class="center"><button class="btn" onclick="go('main')">取消</button></div>
+</div>
+
+<!-- 選擇寵物外型 -->
+<div id="select" class="page">
+    <div class="title">選擇寵物外型</div>
+    <div id="petSelectGrid" class="grid"></div>
+    <div class="center"><button class="btn" onclick="go('add')">上一步</button></div>
+</div>
+
+<!-- 排行榜頁面 -->
+<div id="rank" class="page">
+    <div class="title">全班點數排行榜</div>
+    <div class="center"><button class="btn" onclick="go('main')">返回主畫面</button></div>
+    <div class="rank-wrap" id="rankBox"></div>
+</div>
+
+<script>
+//34種寵物外型
+const pets = [
+    "🐭","🐮","🐯","🐰","🐲","🐍","🐴","🐑","🐵","🐔","🐶","🐷",
+    "🐱","🦊","🐻","🐨","🐼","🦘","🦝","🐿️","🦌","🦏","🦛",
+    "🐢","🦥","🦦","🦨","🐳","🦋","🦕","🌪️","🔥","💧","🪨","🌳"
+];
+
+const STORAGE_KEY = "classPetGameV4";
+let data = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+let currentName = "";
+
+//頁面切換
+function go(page) {
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.getElementById(page).classList.add("active");
+    if (page === "pets") renderPetList();
+    if (page === "rank") renderRank();
+}
+
+//前往選寵物
+function toSelectPet() {
+    const n = document.getElementById("studentName").value.trim();
+    if (!n) { alert("請輸入姓名"); return; }
+    if (data[n]) { alert("此學生(寵物)已建立"); return; }
+    currentName = n;
+    renderPetSelect();
+    go("select");
+}
+
+//渲染選寵物介面
+function renderPetSelect() {
+    const g = document.getElementById("petSelectGrid");
+    g.innerHTML = "";
+    pets.forEach(icon => {
+        const div = document.createElement("div");
+        div.className = "pet-option";
+        div.innerHTML = `<div class="pet-icon">${icon}</div>`;
+        div.onclick = () => createStudent(currentName, icon);
+        g.appendChild(div);
+    });
+}
+
+//建立學生(寵物名=學生姓名)
+function createStudent(name, icon) {
+    data[name] = {
+        icon: icon,
+        point: 0,
+        level: 1,
+        exp: 0
+    };
+    save();
+    go("pets");
+}
+
+//儲存資料
+function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+//升級所需經驗：20*當前等級
+function needExp(lv) {
+    return 20 * lv;
+}
+
+//取得成長階段
+function getStage(lv) {
+    if (lv <= 5) return "幼年期";
+    if (lv <= 10) return "成長期";
+    if (lv <= 15) return "成熟期";
+    if (lv <= 20) return "完全體";
+    return "究極體";
+}
+
+//寵物卡片列表
+function renderPetList() {
+    const list = document.getElementById("petList");
+    list.innerHTML = "";
+    Object.keys(data).forEach(name => {
+        const p = data[name];
+        const need = needExp(p.level);
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+            <div class="card-pet">${p.icon}</div>
+            <div class="name">寵物：${name}</div>
+            <div>(${getStage(p.level)}) Lv.${p.level}</div>
+            <div>累計點數：${p.point}</div>
+            <div>經驗值：${p.exp}/${need}</div>
+            <div class="bar"><div class="bar-fill" style="width:${(p.exp/need)*100}%"></div></div>
+            <div class="food-list">
+                <button class="food-btn" onclick="feed('${name}',5,3)">簡易口糧(5EXP｜3點)</button>
+                <button class="food-btn" onclick="feed('${name}',10,6)">豆漿(10EXP｜6點)</button>
+                <button class="food-btn" onclick="feed('${name}',20,10)">健康蔬果籃(20EXP｜10點)</button>
+                <button class="food-btn" onclick="feed('${name}',30,15)">滿漢大餐(30EXP｜15點)</button>
+                <button class="food-btn" onclick="feed('${name}',100,50)">手作料理(100EXP｜50點)</button>
+            </div>
+            <div style="margin-top:8px;">
+                <button onclick="addPoint('${name}',1)">+1</button>
+                <button onclick="addPoint('${name}',2)">+2</button>
+                <button onclick="addPoint('${name}',3)">+3</button>
+                <button onclick="addPoint('${name}',4)">+4</button>
+                <button onclick="addPoint('${name}',5)">+5</button>
+                <button onclick="addPoint('${name}',10)">+10</button>
+                <button class="btn-red" onclick="subPoint('${name}')">-1</button>
+            </div>
+            <div class="effect"></div>
+        `;
+        list.appendChild(card);
+    });
+}
+
+//排行榜：依點數由高到低排序
+function renderRank(){
+    const box=document.getElementById("rankBox");
+    box.innerHTML="";
+    let arr=Object.entries(data).sort((a,b)=>b[1].point - a[1].point);
+    if(arr.length===0){
+        box.innerHTML="<div style='text-align:center;padding:30px;font-size:18px;'>尚無學生資料</div>";
+        return;
+    }
+    arr.forEach((item,idx)=>{
+        let [name,info]=item;
+        let cls="rank-item";
+        if(idx===0) cls+=" rank-top1";
+        else if(idx===1) cls+=" rank-top2";
+        else if(idx===2) cls+=" rank-top3";
+        box.innerHTML+=`<div class="${cls}">
+            <span>第${idx+1}名｜${name}</span>
+            <span>點數：${info.point}</span>
+        </div>`;
+    })
+}
+
+//顯示動畫特效
+function showEffect(el, text, cls) {
+    const e = el.querySelector(".effect");
+    e.textContent = text;
+    e.className = "effect " + cls;
+}
+
+//加分
+function addPoint(name, num) {
+    const d = data[name];
+    d.point += num;
+    save();
+    renderPetList();
+    const card = [...document.querySelectorAll(".name")].find(n=>n.textContent.includes(name)).closest(".card");
+    showEffect(card, `+${num}點`, "up-effect");
+}
+
+//扣點(經驗不減)
+function subPoint(name) {
+    const d = data[name];
+    if (d.point < 1) return;
+    d.point -= 1;
+    save();
+    renderPetList();
+    const card = [...document.querySelectorAll(".name")].find(n=>n.textContent.includes(name)).closest(".card");
+    showEffect(card, `-1點`, "down-effect");
+}
+
+//購買食物換經驗
+function feed(name, addExp, cost) {
+    const d = data[name];
+    if (d.point < cost) {
+        alert("點數不足，無法購買");
+        return;
+    }
+    d.point -= cost;
+    d.exp += addExp;
+    checkLevelUp(name);
+}
+
+//檢查升級、連續升級
+function checkLevelUp(name) {
+    const d = data[name];
+    let updated = false;
+    while (true) {
+        const need = needExp(d.level);
+        if (d.exp < need) break;
+        d.exp -= need;
+        d.level++;
+        updated = true;
+    }
+    save();
+    renderPetList();
+    if (updated) {
+        const card = [...document.querySelectorAll(".name")].find(n=>n.textContent.includes(name)).closest(".card");
+        showEffect(card, "升級!", "levelup-effect");
+    }
+}
+
+//開啟預設首頁
+go("main");
+</script>
+</body>
+</html>
